@@ -1,0 +1,28 @@
+{
+  "2026": {
+    "source": "Vyhláška č. 573/2025 Sb. (tuzemské, minimum dle § 163 ZP) a č. 489/2025 Sb. (zahraniční)",
+    "dom": [155, 236, 370],
+    "kapesnePct": 0,
+    "noDomIfForeign": false,
+    "countries": {
+      "DE": {"name": "Německo", "rate": 50, "cur": "EUR"},
+      "AT": {"name": "Rakousko", "rate": 45, "cur": "EUR"},
+      "SK": {"name": "Slovensko", "rate": 40, "cur": "EUR"},
+      "PL": {"name": "Polsko", "rate": 50, "cur": "EUR"},
+      "FR": {"name": "Francie", "rate": 50, "cur": "EUR"},
+      "NL": {"name": "Nizozemsko", "rate": 50, "cur": "EUR"},
+      "BE": {"name": "Belgie", "rate": 50, "cur": "EUR"},
+      "IT": {"name": "Itálie", "rate": 55, "cur": "EUR"},
+      "HU": {"name": "Maďarsko", "rate": 50, "cur": "EUR"},
+      "SI": {"name": "Slovinsko", "rate": 40, "cur": "EUR"},
+      "HR": {"name": "Chorvatsko", "rate": 50, "cur": "EUR"},
+      "RO": {"name": "Rumunsko", "rate": 45, "cur": "EUR"},
+      "ES": {"name": "Španělsko", "rate": 50, "cur": "EUR"},
+      "LU": {"name": "Lucembursko", "rate": 55, "cur": "EUR"},
+      "DK": {"name": "Dánsko", "rate": 65, "cur": "EUR"},
+      "SE": {"name": "Švédsko", "rate": 65, "cur": "EUR"},
+      "CH": {"name": "Švýcarsko", "rate": 75, "cur": "CHF"},
+      "GB": {"name": "Velká Británie", "rate": 45, "cur": "GBP"}
+    }
+  }
+}
