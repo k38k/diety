@@ -1,6 +1,6 @@
 // Offline režim: vše se načítá ze sítě, a když síť není, použije se poslední uložená verze.
-const CACHE = 'diety-v1';
-const CORE = ['./', './index.html', './manifest.json', './icon.svg', './kurzy.json', './sazby.json'];
+const CACHE = 'diety-v2';
+const CORE = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon.png', './kurzy.json', './sazby.json'];
 const CDN = ['cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {

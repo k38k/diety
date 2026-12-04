@@ -9,7 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Diety">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+// nabídka instalace aplikace (Android/Chrome) může přijít dřív, než se spustí aplikace – zachytit ji hned
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__instal = e; document.dispatchEvent(new Event("instal-ok")); });
+</script>
 <style>html{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -61,6 +66,14 @@ main.wrap{padding-block:16px 48px;display:flex;flex-direction:column;gap:14px}
 .btn.ghost{background:transparent}
 .btn.danger{color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:.85rem}
+/* lišta „Nainstalovat aplikaci“ dole na obrazovce */
+#inst{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100% - 24px));background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#inst img{width:48px;height:48px;border-radius:12px;flex:none}
+#inst .it{flex:1 1 200px;min-width:0;font-size:15px;line-height:1.35}
+#inst .it b{display:block;font:700 19px var(--f-display)}
+#inst .ib{display:flex;gap:8px;width:100%}
+#inst .ib .btn{flex:1;padding:11px 14px;font-size:15px}
+#inst-ok{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--road);color:var(--road-fg);padding:10px 16px;border-radius:10px;font-weight:600}
 .btn:disabled{opacity:.55;cursor:wait}
 .big-btn{width:100%;border:0;border-radius:14px;padding:20px 16px;font-family:var(--f-display);font-size:1.4rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .big-btn small{font-family:var(--f-body);font-size:.8rem;font-weight:500;opacity:.8}
@@ -682,7 +695,7 @@ function MeTab({data, save}){
 const HELP = [
   ['Než začnete', [
     'V záložce Já vyplňte své jméno a SPZ. Obojí se vytiskne do PDF.',
-    'Aplikace funguje na mobilu i na počítači a nepotřebuje žádný účet. Na mobilu si ji přidejte na plochu: Android – Chrome, menu ⋮ → „Přidat na plochu“ / „Nainstalovat“; iPhone – Safari, tlačítko Sdílet → „Přidat na plochu“.',
+    'Aplikace funguje na mobilu i na počítači a nepotřebuje žádný účet. Na mobilu si ji přidejte na plochu jako aplikaci: Android – po otevření vyskočí dole lišta, ťukněte na „Nainstalovat“ (nebo v Chrome menu ⋮ → „Nainstalovat aplikaci“); iPhone – Safari, tlačítko Sdílet → „Přidat na plochu“.',
     'Po prvním otevření funguje i bez signálu. Kurzy se stáhnou, jakmile bude internet.',
     'Na vyzkoušení můžete v záložce Já přidat ukázkové cesty a pak je zase smazat.'
   ]],
@@ -818,6 +831,41 @@ function App(){
 
 ReactDOM.createRoot(document.getElementById('app')).render(html`<${App}/>`);
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<div id="inst" hidden role="dialog" aria-labelledby="inst-t">
+  <img src="icon-192.png" alt="">
+  <div class="it"><b id="inst-t">Nainstalovat Diety</b><span id="inst-x">Přidají se na plochu jako aplikace – otevřou se jedním ťuknutím, přes celou obrazovku, i bez signálu.</span></div>
+  <div class="ib"><button class="btn" id="inst-no">Teď ne</button><button class="btn primary" id="inst-yes">Nainstalovat</button></div>
+</div>
+<div id="inst-ok" hidden role="status">Diety jsou na ploše 👍</div>
+<script>
+// instalace jako aplikace (stejně jako u navigace): Android – tlačítko, iPhone – návod; „Teď ne“ = znovu za týden
+(function () {
+  var KEY = "diety-instalace", box = document.getElementById("inst"), $ = function (id) { return document.getElementById(id); };
+  var installed = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function later() { try { return Date.now() - (+localStorage.getItem(KEY) || 0) < 7 * 864e5; } catch (e) { return false; } }
+  function show() { if (!installed && !later()) box.hidden = false; }
+  function odlozit() { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
+  if (installed) return;
+  $("inst-no").addEventListener("click", function () { box.hidden = true; odlozit(); });
+  $("inst-yes").addEventListener("click", function () {
+    var e = window.__instal;
+    if (!e) { box.hidden = true; return; }
+    e.prompt();
+    e.userChoice.then(function (r) { window.__instal = null; box.hidden = true; if (r.outcome !== "accepted") odlozit(); });
+  });
+  window.addEventListener("appinstalled", function () {
+    box.hidden = true; installed = true; $("inst-ok").hidden = false;
+    setTimeout(function () { $("inst-ok").hidden = true; }, 3500);
+  });
+  if (window.__instal) show(); else document.addEventListener("instal-ok", show);
+  if (ios) { // iPhone neumí tlačítko „Nainstalovat“, jen návod
+    $("inst-x").innerHTML = "Ťukněte dole na <b style=\"display:inline;font:inherit;font-weight:700\">Sdílet</b> (čtvereček se šipkou) a pak na <b style=\"display:inline;font:inherit;font-weight:700\">Přidat na plochu</b>.";
+    $("inst-yes").hidden = true; $("inst-no").textContent = "Rozumím";
+    setTimeout(show, 1500);
+  }
+})();
 </script>
 </body>
 </html>
