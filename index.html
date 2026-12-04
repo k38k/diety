@@ -305,6 +305,8 @@ function periodSummary(trips, rates, now, from, to){
 
 /* ---------- PDF ---------- */
 let pdfLoading = null;
+// umí telefon poslat soubor do jiné aplikace (WhatsApp…)? – na mobilu ano, na počítači většinou ne
+const CAN_SHARE_PDF = (() => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files:[new File(['x'], 'a.pdf', {type:'application/pdf'})]})); } catch(e) { return false; } })();
 function loadScript(src){ return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fail(new Error('load')); document.head.appendChild(s); }); }
 function loadPdfMake(){
   if(window.pdfMake && window.pdfMake.vfs) return Promise.resolve(window.pdfMake);
@@ -504,6 +506,9 @@ function OverviewTab({data, rates, now, openEditor}){
   const fileName = `diety-${(data.me.name || 'ridic').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}-${mode === 'week' ? from.slice(0,4) + '-t' + pad(isoWeek(from)) : from.slice(0,7)}.pdf`;
   const [pdf, setPdf] = useState(null);
   useEffect(() => { setPdf(null); setMsg(null); }, [mode, from]);
+  // knihovnu na PDF načíst předem, ať je PDF hotové hned a nabídka sdílení se může otevřít rovnou po ťuknutí
+  useEffect(() => { loadPdfMake().catch(() => {}); }, []);
+  const share = file => navigator.share({files:[file], title:'Vyúčtování stravného ' + periodText});
   const makePdf = () => {
     setBusy(true); setMsg(null); setPdf(null);
     loadPdfMake().then(pm => new Promise(ok => pm.createPdf(buildPdf(data.me, 'Vyúčtování stravného ' + periodText, periodText, s, rates)).getBlob(ok)))
@@ -511,12 +516,14 @@ function OverviewTab({data, rates, now, openEditor}){
         const file = new File([blob], fileName, {type:'application/pdf'});
         const canShare = !!(navigator.canShare && navigator.canShare({files:[file]}));
         setPdf({blob, file, canShare});
+        // rovnou otevřít nabídku sdílení; když ji telefon nepustí (trvalo to moc dlouho), zůstane tlačítko „Poslat“
+        if(canShare) share(file).catch(e => { if(e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') setMsg({k:'bad', text:'Sdílení se nepodařilo. Zkuste „Poslat“ znovu, nebo PDF stáhněte.'}); });
       })
       .catch(() => setMsg({k:'bad', text:'PDF se nepodařilo vytvořit. Při prvním vytvoření je potřeba internet – zkuste to znovu.'}))
       .finally(() => setBusy(false));
   };
   const sharePdf = () => {
-    navigator.share({files:[pdf.file], title:'Vyúčtování stravného ' + periodText})
+    share(pdf.file)
       .catch(e => { if(e && e.name !== 'AbortError') setMsg({k:'bad', text:'Sdílení se nepodařilo. Použijte Stáhnout PDF a pošlete soubor z WhatsAppu.'}); });
   };
   const downloadPdf = () => {
@@ -542,17 +549,17 @@ function OverviewTab({data, rates, now, openEditor}){
         <span className="sum">${s.due >= 0 ? 'K doplacení' : 'Přeplatek'}</span><span className="v sum">${kc(Math.abs(s.due))}</span>
       </div>
     </div>
-    ${!pdf && html`<button className="big-btn pdf" onClick=${makePdf} disabled=${busy}>${busy ? 'Připravuji PDF…' : `Vytvořit PDF za ${mode === 'week' ? 'týden' : 'měsíc'}`}<small>pak ho pošlete přes WhatsApp</small></button>`}
+    ${!pdf && html`<button className="big-btn pdf" onClick=${makePdf} disabled=${busy}>${busy ? 'Připravuji PDF…' : CAN_SHARE_PDF ? `Poslat PDF za ${mode === 'week' ? 'týden' : 'měsíc'}` : `Vytvořit PDF za ${mode === 'week' ? 'týden' : 'měsíc'}`}<small>${CAN_SHARE_PDF ? 'vytvoří PDF a otevře sdílení – vyberte WhatsApp' : 'pak ho pošlete přes WhatsApp'}</small></button>`}
     ${pdf && html`<div className="card">
       <div className="label" style=${{marginBottom:8}}>PDF je hotové · ${fileName}</div>
       <div className="actions">
-        ${pdf.canShare && html`<button className="btn primary" style=${{flex:'1 1 200px',padding:'14px'}} onClick=${sharePdf}>Poslat (WhatsApp…)</button>`}
+        ${pdf.canShare && html`<button className="btn primary" style=${{flex:'1 1 200px',padding:'14px'}} onClick=${sharePdf}>Poslat znovu (WhatsApp…)</button>`}
         <button className=${'btn' + (pdf.canShare ? '' : ' primary')} style=${{flex:'1 1 160px',padding:'14px'}} onClick=${downloadPdf}>Stáhnout PDF</button>
         <button className="btn ghost" onClick=${() => setPdf(null)}>Zpět</button>
       </div>
     </div>`}
     ${msg && html`<div className=${'note ' + msg.k} role="status">${msg.text}</div>`}
-    <p className="small muted" style=${{margin:0}}>Na mobilu zmáčkněte „Poslat“ a v nabídce vyberte WhatsApp. Na počítači PDF stáhněte a ve WhatsAppu ho přiložte jako dokument.</p>
+    <p className="small muted" style=${{margin:0}}>${CAN_SHARE_PDF ? 'Zmáčkněte „Poslat PDF“ – otevře se nabídka sdílení, kde ťuknete na WhatsApp a vyberete příjemce. Kdo naposledy dostal PDF, bývá v nabídce hned nahoře.' : 'Na počítači PDF vytvořte, stáhněte a ve WhatsAppu ho přiložte jako dokument (sponka → Dokument).'}</p>
     ${open && html`<div className="note warn">Probíhající cesta (od ${fmtDT(tripStart(open))}) se do přehledu a PDF započítá až po ukončení.</div>`}
     <div className="card">
       <div className="hd"><h2>Cesty</h2><button className="btn sm" onClick=${() => openEditor(null)}>+ Zadat ručně</button></div>
@@ -725,7 +732,7 @@ const HELP = [
   ]],
   ['Přehled a PDF pro WhatsApp', [
     'V záložce „Přehled a PDF“ přepněte Týden nebo Měsíc a šipkami vyberte období.',
-    'Zmáčkněte „Vytvořit PDF“ a potom „Poslat“. Na mobilu se otevře nabídka sdílení, kde vyberete WhatsApp a příjemce.',
+    'Na mobilu zmáčkněte „Poslat PDF“. PDF se vytvoří a hned se otevře nabídka sdílení, kde ťuknete na WhatsApp a vyberete příjemce. Kdyby se nabídka sama neotevřela, zmáčkněte „Poslat znovu“.',
     'Na počítači zmáčkněte „Stáhnout PDF“. Soubor se uloží do Stažených a ve WhatsAppu ho pošlete přes sponku → Dokument.',
     'Do PDF jdou jen ukončené cesty. Probíhající cesta se přidá po zmáčknutí „Ukončit cestu“.'
   ]],
@@ -816,7 +823,7 @@ function App(){
       <ol style=${{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:6}}>
         <li>V záložce <b>Já</b> vyplňte jméno a SPZ.</li>
         <li>Při odjezdu zmáčkněte <b>Začít cestu</b>, na hranici <b>Přejezd hranice</b>, doma <b>Ukončit cestu</b>.</li>
-        <li>V záložce <b>Přehled a PDF</b> vytvořte PDF a pošlete ho přes WhatsApp.</li>
+        <li>V záložce <b>Přehled a PDF</b> zmáčkněte <b>Poslat PDF</b> a vyberte WhatsApp.</li>
       </ol>
       <div className="actions" style=${{marginTop:12}}><button className="btn primary" onClick=${() => setTab('me')}>Vyplnit jméno</button><button className="btn ghost" onClick=${() => setTab('help')}>Celá nápověda</button></div>
     </div>`}
