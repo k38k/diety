@@ -549,7 +549,7 @@ function OverviewTab({data, rates, now, openEditor}){
         <span className="sum">${s.due >= 0 ? 'K doplacení' : 'Přeplatek'}</span><span className="v sum">${kc(Math.abs(s.due))}</span>
       </div>
     </div>
-    ${!pdf && html`<button className="big-btn pdf" onClick=${makePdf} disabled=${busy}>${busy ? 'Připravuji PDF…' : CAN_SHARE_PDF ? `Poslat PDF za ${mode === 'week' ? 'týden' : 'měsíc'}` : `Vytvořit PDF za ${mode === 'week' ? 'týden' : 'měsíc'}`}<small>${CAN_SHARE_PDF ? 'vytvoří PDF a otevře sdílení – vyberte WhatsApp' : 'pak ho pošlete přes WhatsApp'}</small></button>`}
+    ${!pdf && html`<button className="big-btn pdf" onClick=${makePdf} disabled=${busy}>${busy ? 'Připravuji PDF…' : CAN_SHARE_PDF ? 'Poslat PDF' : 'Vytvořit PDF'}<small>${CAN_SHARE_PDF ? 'vytvoří PDF a otevře sdílení – vyberte WhatsApp' : 'pak ho pošlete přes WhatsApp'}</small></button>`}
     ${pdf && html`<div className="card">
       <div className="label" style=${{marginBottom:8}}>PDF je hotové · ${fileName}</div>
       <div className="actions">
